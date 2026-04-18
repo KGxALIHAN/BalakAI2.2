@@ -1,16 +1,32 @@
-// api.ts
-import allData from './data.json';
-import type { CensusData } from './mockCensusData';
+import type { DecisionSnapshot, PlanningYear, SimulationInput, SimulationResult } from "../types/api";
+import { buildLocalSimulation, buildLocalSnapshot, mapYearToPeriod } from "./fallback";
+import { fetchDashboardSnapshot, postSimulation } from "./remote";
 
-export interface FetchCensusParams {
-  year: string;
-}
+const useRemoteApi = import.meta.env.VITE_USE_REMOTE_API === "true";
 
-export const fetchCensusData = async (params: FetchCensusParams): Promise<CensusData | null> => {
-  console.log('Запрос данных из JSON с параметрами:', params);
+export const fetchDecisionSnapshot = async (year: PlanningYear): Promise<DecisionSnapshot> => {
+  if (!useRemoteApi) {
+    return buildLocalSnapshot(year);
+  }
 
-  // Просто фильтруем импортированный JSON по году
-  const data = allData.find((item: CensusData) => item.year === params.year) ?? null;
+  try {
+    return await fetchDashboardSnapshot(year);
+  } catch {
+    return buildLocalSnapshot(year);
+  }
+};
 
-  return data;
+export const simulateInfrastructurePlan = async (
+  year: PlanningYear,
+  input: SimulationInput,
+): Promise<SimulationResult> => {
+  if (!useRemoteApi) {
+    return buildLocalSimulation(buildLocalSnapshot(year), input);
+  }
+
+  try {
+    return await postSimulation(mapYearToPeriod(year), input);
+  } catch {
+    return buildLocalSimulation(buildLocalSnapshot(year), input);
+  }
 };

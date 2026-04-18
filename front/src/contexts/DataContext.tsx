@@ -1,46 +1,93 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { fetchCensusData } from '../api/api';
+import { createContext, useContext, useEffect, useState } from "react";
+import { fetchDecisionSnapshot, simulateInfrastructurePlan } from "../api/api";
+import type { DecisionSnapshot, PlanningYear, SimulationInput, SimulationResult } from "../types/api";
 
 interface DataContextType {
-  year: string;           // Текущий выбранный год
-  baseYear: string;       // Базовый год, который изменяется
-  data: any;
-  setBaseYear: (year: string) => void;
-  setYear: (year: string) => void;
+  year: PlanningYear;
+  setYear: (year: PlanningYear) => void;
+  data: DecisionSnapshot | null;
+  baselineData: DecisionSnapshot | null;
+  futureData: DecisionSnapshot | null;
+  simulation: SimulationResult | null;
+  isLoading: boolean;
+  isSimulating: boolean;
+  runSimulation: (input: SimulationInput) => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [baseYear, setBaseYear] = useState('2025');
-  const [year, setYear] = useState('2025');
-  const [data, setData] = useState<any>(null);
+export const DataProvider = ({ children }: { children: React.ReactNode }) => {
+  const [year, setYear] = useState<PlanningYear>("2025");
+  const [data, setData] = useState<DecisionSnapshot | null>(null);
+  const [baselineData, setBaselineData] = useState<DecisionSnapshot | null>(null);
+  const [futureData, setFutureData] = useState<DecisionSnapshot | null>(null);
+  const [simulation, setSimulation] = useState<SimulationResult | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSimulating, setIsSimulating] = useState(false);
 
   useEffect(() => {
-    setYear(baseYear); // year теперь напрямую зависит от baseYear
-
     const load = async () => {
+      setIsLoading(true);
+
       try {
-        const response = await fetchCensusData({ year: baseYear });
-        setData(response);
-        console.log('🔄 Данные загружены:', response);
-      } catch (err) {
-        console.error('❌ Ошибка загрузки данных:', err);
+        const [selectedSnapshot, baselineSnapshot, futureSnapshot] = await Promise.all([
+          fetchDecisionSnapshot(year),
+          fetchDecisionSnapshot("2025"),
+          fetchDecisionSnapshot("2030"),
+        ]);
+
+        setData(selectedSnapshot);
+        setBaselineData(baselineSnapshot);
+        setFutureData(futureSnapshot);
+        setSimulation(null);
+      } finally {
+        setIsLoading(false);
       }
     };
 
-    load();
-  }, [baseYear]);
+    void load();
+  }, [year]);
+
+  const runSimulation = async (input: SimulationInput) => {
+    setIsSimulating(true);
+
+    try {
+      const [result] = await Promise.all([
+        simulateInfrastructurePlan(year, input),
+        new Promise((resolve) => setTimeout(resolve, 450)),
+      ]);
+
+      setSimulation(result);
+    } finally {
+      setIsSimulating(false);
+    }
+  };
 
   return (
-    <DataContext.Provider value={{ year, baseYear, data, setBaseYear, setYear }}>
+    <DataContext.Provider
+      value={{
+        year,
+        setYear,
+        data,
+        baselineData,
+        futureData,
+        simulation,
+        isLoading,
+        isSimulating,
+        runSimulation,
+      }}
+    >
       {children}
     </DataContext.Provider>
   );
 };
 
 export const useDataContext = () => {
-  const ctx = useContext(DataContext);
-  if (!ctx) throw new Error('useDataContext must be used within a DataProvider');
-  return ctx;
+  const context = useContext(DataContext);
+
+  if (!context) {
+    throw new Error("useDataContext must be used within a DataProvider");
+  }
+
+  return context;
 };

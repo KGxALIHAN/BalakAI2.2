@@ -1,86 +1,77 @@
-import { Card, Tooltip } from "antd";
-import { InfoCircleOutlined } from "@ant-design/icons";
-import type { FC } from "react";
-import { motion } from "framer-motion";
 import { useDataContext } from "../../contexts/DataContext";
 
-const AnimatedNumberFade: FC<{ value: number; locale?: string }> = ({ value, locale = "ru-RU" }) => (
-  <motion.span
-    key={value}
-    initial={{ opacity: 0, y: 6 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.4 }}
-  >
-    {value.toLocaleString(locale)}
-  </motion.span>
-);
-
-const CapacityNeeds: FC = () => {
+const CapacityNeeds = () => {
   const { data } = useDataContext();
 
-  if (!data?.capacities) return null;
+  if (!data) {
+    return null;
+  }
+
+  const metrics = [
+    {
+      title: "Школы",
+      capacity: data.schoolCapacityTotal,
+      load: data.schoolLoadPct,
+      deficit: Math.max(data.schoolChildrenTotal - data.schoolCapacityTotal, 0),
+      note: "Ключевой показатель для оценки перегруза по школьному контуру.",
+    },
+    {
+      title: "Детсады",
+      capacity: data.kindergartenCapacityTotal,
+      load: data.kindergartenLoadPct,
+      deficit: Math.max(data.kindergartenChildrenTotal - data.kindergartenCapacityTotal, 0),
+      note: "Самый чувствительный сегмент для быстрорастущих жилых массивов.",
+    },
+  ];
 
   return (
-    <Card
-      className="h-[200px] rounded-lg shadow-sm"
-      bodyStyle={{ padding: "16px 20px" }}
-    >
-      <div className="flex justify-between items-center mb-1">
-        <div>
-          <h3 className="text-base font-semibold leading-tight">
-            Потребности в учебных местах
-          </h3>
-          <div className="text-xs text-gray-500">
-            Данные переписи населения {data.year}г
-          </div>
-        </div>
-        <Tooltip title="Информация о данных">
-          <InfoCircleOutlined className="text-gray-400 cursor-pointer" />
-        </Tooltip>
+    <section className="rounded-[30px] border border-white/60 bg-white p-6 shadow-[0_18px_40px_rgba(11,31,58,0.08)]">
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#9E9E9E]">Емкость системы</div>
+        <h2 className="mt-3 text-[26px] font-semibold leading-tight text-[#0B1F3A]">Текущая вместимость и дефицит мест</h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5C6676]">
+          Здесь видно, где система уже не успевает за спросом и сколько мест не хватает прямо сейчас.
+        </p>
       </div>
 
-      <div className="flex rounded-md overflow-hidden mt-3 h-[130px]">
-        {/* Школы */}
-        <div className="flex-1 flex flex-col items-center justify-center p-3 border-r border-gray-200">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-6 w-6 mb-1 text-gray-700"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m-3-6h6" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M18 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2z" />
-          </svg>
-          <div className="text-gray-600 text-xs">Вместимость школ</div>
-          <div className="text-xl font-bold">
-            <AnimatedNumberFade value={data.capacities.schools} />
-          </div>
-        </div>
+      <div className="mt-6 grid gap-4 xl:grid-cols-2">
+        {metrics.map((metric) => {
+          const tone =
+            metric.load >= 130 ? "#E53935" : metric.load >= 110 ? "#FB8C00" : "#43A047";
 
-        {/* Детсады */}
-        <div className="flex-1 flex flex-col items-center justify-center p-3">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-6 w-6 mb-1 text-gray-700"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 14s1.5 2 4 2 4-2 4-2" />
-            <circle cx="9" cy="10" r="1" fill="currentColor" />
-            <circle cx="15" cy="10" r="1" fill="currentColor" />
-          </svg>
-          <div className="text-gray-600 text-xs">Вместимость детсадов</div>
-          <div className="text-xl font-bold">
-            <AnimatedNumberFade value={data.capacities.kindergartens} />
-          </div>
-        </div>
+          return (
+            <div key={metric.title} className="rounded-[26px] bg-[#F5F6F8] p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="text-sm text-[#9E9E9E]">{metric.title}</div>
+                  <div className="mt-2 text-[30px] font-semibold text-[#0B1F3A]">{metric.load}%</div>
+                </div>
+                <span className="rounded-full px-3 py-1 text-sm font-semibold" style={{ backgroundColor: `${tone}14`, color: tone }}>
+                  {metric.load >= 130 ? "Критично" : metric.load >= 110 ? "Риск" : "Норма"}
+                </span>
+              </div>
+
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white">
+                <div className="h-full rounded-full" style={{ width: `${Math.min(metric.load, 100)}%`, backgroundColor: tone }} />
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-[18px] bg-white px-4 py-4">
+                  <div className="text-sm text-[#9E9E9E]">Вместимость</div>
+                  <div className="mt-2 text-xl font-semibold text-[#0B1F3A]">{metric.capacity.toLocaleString("ru-RU")}</div>
+                </div>
+                <div className="rounded-[18px] bg-white px-4 py-4">
+                  <div className="text-sm text-[#9E9E9E]">Дефицит мест</div>
+                  <div className="mt-2 text-xl font-semibold text-[#0B1F3A]">{metric.deficit.toLocaleString("ru-RU")}</div>
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm leading-6 text-[#5C6676]">{metric.note}</p>
+            </div>
+          );
+        })}
       </div>
-    </Card>
+    </section>
   );
 };
 

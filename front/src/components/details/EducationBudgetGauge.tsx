@@ -1,83 +1,83 @@
-import React from "react";
-import {
-  RadialBarChart,
-  RadialBar,
-  PolarAngleAxis,
-  ResponsiveContainer,
-} from "recharts";
-import { InfoCircleOutlined } from "@ant-design/icons";
-import { Tooltip } from "antd";
+import { useDataContext } from "../../contexts/DataContext";
 
-const total = 18;
-const spent = 5;
-const data = [
-  {
-    name: "Расходы на строительство",
-    value: spent,
-    fill: "#ef4444", // красный
-  },
-  {
-    name: "Бюджет на образование",
-    value: total,
-    fill: "#3b82f6", // синий
-  },
-];
+const EducationBudgetGauge = () => {
+  const { data } = useDataContext();
 
-const EducationBudgetGauge: React.FC = () => {
+  if (!data) {
+    return null;
+  }
+
+  const budgetShare = Math.round((data.budget.totalBudgetSom / data.budget.educationEnvelopeSom) * 100);
+
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 w-full max-w-[545px]">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <h2 className="text-lg font-semibold">Бюджет на образование</h2>
-          <p className="text-gray-500 text-sm">Данные от Министерства финансов</p>
-        </div>
-        <Tooltip title="Бюджет на 2025 год">
-          <InfoCircleOutlined className="text-gray-400 cursor-pointer" />
-        </Tooltip>
-      </div>
+    <section className="rounded-[30px] border border-white/60 bg-white p-6 shadow-[0_18px_40px_rgba(11,31,58,0.08)]">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#9E9E9E]">Бюджет</div>
+      <h2 className="mt-3 text-[26px] font-semibold leading-tight text-[#0B1F3A]">Сколько стоит закрыть проблему</h2>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5C6676]">
+        Блок превращает рекомендации в управленческий разговор о стоимости, приоритетах и покрытии дефицита.
+      </p>
 
-      <ResponsiveContainer width="100%" height={260} className={'-mt-36'}>
-        <RadialBarChart
-          cx="50%"
-          cy="100%" 
-          innerRadius="80%"
-          outerRadius="100%"
-          startAngle={180}
-          endAngle={0}
-          barSize={20}
-          data={data}
-        >
-          <PolarAngleAxis
-            type="number"
-            domain={[0, total]}
-            tick={false}
-          />
-          <RadialBar
-            background
-            dataKey="value"
-            cornerRadius={10}
-          />
-        </RadialBarChart>
-      </ResponsiveContainer>
+      <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div className="rounded-[28px] bg-[#0B1F3A] p-6 text-white">
+          <div className="text-sm text-white/54">Нужно для решения</div>
+          <div className="mt-3 text-[34px] font-semibold">
+            {(data.budget.totalBudgetSom / 1_000_000_000).toFixed(1)} млрд сом
+          </div>
+          <div className="mt-3 text-sm leading-6 text-white/72">
+            {data.budget.schoolProjects} школ, {data.budget.kindergartenProjects} садиков и защита{" "}
+            {data.budget.protectedCapacity.toLocaleString("ru-RU")} мест.
+          </div>
 
-      <div className="text-sm space-y-2 flex flex-col gap-2 mt-10">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-3 h-3 rounded-full bg-blue-500" />
-            <span>Бюджет на образование</span>
+          <div className="mt-6 rounded-[22px] bg-white/8 px-4 py-4">
+            <div className="text-sm text-white/54">Доля от бюджетного контура</div>
+            <div className="mt-2 text-[28px] font-semibold">{budgetShare}%</div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/12">
+              <div className="h-full rounded-full bg-white" style={{ width: `${Math.min(budgetShare, 100)}%` }} />
+            </div>
           </div>
-          <span className="font-medium">18 млрд KGS</span>
         </div>
-        <hr className="text-gray-300"/>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-3 h-3 rounded-full bg-red-500" />
-            <span>Расходы на строительство новых учебных заведений</span>
+
+        <div className="space-y-4">
+          <div className="rounded-[24px] bg-[#F5F6F8] p-5">
+            <div className="text-sm text-[#9E9E9E]">Стоимость одного проекта</div>
+            <div className="mt-4 space-y-3">
+              <div className="rounded-[18px] bg-white px-4 py-4">
+                <div className="text-sm text-[#9E9E9E]">Школа</div>
+                <div className="mt-2 text-xl font-semibold text-[#0B1F3A]">
+                  {(data.budget.schoolUnitCostSom / 1_000_000).toFixed(0)} млн сом
+                </div>
+              </div>
+              <div className="rounded-[18px] bg-white px-4 py-4">
+                <div className="text-sm text-[#9E9E9E]">Детсад</div>
+                <div className="mt-2 text-xl font-semibold text-[#0B1F3A]">
+                  {(data.budget.kindergartenUnitCostSom / 1_000_000).toFixed(0)} млн сом
+                </div>
+              </div>
+            </div>
           </div>
-          <span className="font-medium">5 млрд KGS</span>
-        </div> 
+
+          <div className="rounded-[24px] bg-[#F5F6F8] p-5">
+            <div className="text-sm text-[#9E9E9E]">Экономика решения</div>
+            <div className="mt-4 space-y-3">
+              <div className="rounded-[18px] bg-white px-4 py-4">
+                <div className="text-sm text-[#9E9E9E]">На школы</div>
+                <div className="mt-2 text-xl font-semibold text-[#0B1F3A]">{data.budget.schoolBudgetShare}%</div>
+              </div>
+              <div className="rounded-[18px] bg-white px-4 py-4">
+                <div className="text-sm text-[#9E9E9E]">На детсады</div>
+                <div className="mt-2 text-xl font-semibold text-[#0B1F3A]">{data.budget.kindergartenBudgetShare}%</div>
+              </div>
+              <div className="rounded-[18px] bg-white px-4 py-4">
+                <div className="text-sm text-[#9E9E9E]">Снижение перегруза на 1%</div>
+                <div className="mt-2 text-xl font-semibold text-[#0B1F3A]">
+                  {(data.budget.costPerOverloadPoint / 1_000_000).toFixed(1)} млн сом
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

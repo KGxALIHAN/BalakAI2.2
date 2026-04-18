@@ -1,60 +1,62 @@
-import React from "react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  LabelList,
-  ResponsiveContainer,
-} from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useDataContext } from "../../contexts/DataContext";
 
-const data = [
-  { year: "2020", value: 52000 },
-  { year: "2021", value: 53500 },
-  { year: "2022", value: 54000 },
-  { year: "2023", value: 55500 },
-  { year: "2024", value: 57000 },
-  { year: "2025\nПрогноз", value: 58500 },
-];
+const BirthrateTrendChart = () => {
+  const { data } = useDataContext();
 
-const BirthrateTrendChart: React.FC = () => {
+  if (!data) {
+    return null;
+  }
+
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 w-[1096px]  mx-auto">
-      <h2 className="text-lg font-semibold mb-1">
-        График тренда рождаемости (2020–2025)
-      </h2>
-      <p className="text-gray-500 text-sm mb-4">
-        Данные переписи населения 2020–2025
-      </p>
+    <section className="rounded-[30px] border border-white/60 bg-white p-6 shadow-[0_18px_40px_rgba(11,31,58,0.08)]">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#9E9E9E]">Демографический модуль</div>
+          <h2 className="mt-3 text-[26px] font-semibold leading-tight text-[#0B1F3A]">Рождаемость, миграция и рост населения</h2>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-[#5C6676]">
+            Демография объясняет, почему нагрузка будет расти даже там, где сегодня ситуация выглядит управляемой.
+          </p>
+        </div>
 
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart
-          layout="vertical"
-          data={data}
-          margin={{ top: 20, right: 30, left: 40, bottom: 10 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis type="number" hide />
-          <YAxis
-            type="category"
-            dataKey="year"
-            tick={{ fontSize: 14 }}
-            width={90}
-          />
-          <Tooltip formatter={(value: number) => value.toLocaleString()} />
-          <Bar dataKey="value" fill="#3b82f6" background={{ fill: "#f0f0f0" }}>
-            <LabelList
-              dataKey="value"
-              position="right"
-              formatter={(value: number) => value.toLocaleString()}
-              style={{ fill: "#000", fontSize: 14 }}
-            />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { label: "Население", color: "#0B1F3A" },
+            { label: "Рождаемость", color: "#FB8C00" },
+            { label: "Миграция", color: "#43A047" },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center gap-2 rounded-full bg-[#F5F6F8] px-3 py-2 text-xs font-medium text-[#5C6676]">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+              {item.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 h-80">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data.demography}>
+            <defs>
+              <linearGradient id="populationFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#0B1F3A" stopOpacity={0.26} />
+                <stop offset="95%" stopColor="#0B1F3A" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="birthFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#FB8C00" stopOpacity={0.22} />
+                <stop offset="95%" stopColor="#FB8C00" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="#E8EBF0" strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="year" tickLine={false} axisLine={false} />
+            <YAxis tickLine={false} axisLine={false} />
+            <Tooltip formatter={(value: number) => value.toLocaleString("ru-RU")} />
+            <Area type="monotone" dataKey="population" stroke="#0B1F3A" strokeWidth={2.2} fill="url(#populationFill)" />
+            <Area type="monotone" dataKey="births" stroke="#FB8C00" strokeWidth={2.2} fill="url(#birthFill)" />
+            <Area type="monotone" dataKey="migration" stroke="#43A047" strokeWidth={2.2} fillOpacity={0} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
   );
 };
 
